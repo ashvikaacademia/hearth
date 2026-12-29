@@ -1,0 +1,2670 @@
+:root {
+  --bg: #ece3d1;
+  --bg-soft: #f4eddf;
+  --surface: #fbf7ee;
+  --surface-2: #f1e7d4;
+  --border: #ddceac;
+  --ink: #48402f;
+  --ink-2: #6f634c;
+  --clay: #985631; /* a touch darker than before (#a8643c), so text in it is readable (WCAG AA 4.5:1 on cards) */
+  --warn-bg: #fdf0c4; /* warnings: yellow box, dark amber text */
+  --warn-border: #d9a520;
+  --warn-text: #6b4a00;
+  --dusk: #71889a;
+  --sage: #56693f;
+  --radius-lg: 14px;
+  --radius-sm: 8px;
+  color-scheme: light;
+}
+
+/* Dark mode: the same warm, low-contrast feel, like a room lit by the hearth.
+   Light by default; the moon button or Profile → Settings switches to Dark (data-theme on <html>). */
+:root[data-theme='dark'] {
+  --bg: #1d1a15;
+  --bg-soft: #24201a;
+  --surface: #2b261f;
+  --surface-2: #342e25;
+  --border: #4a4033;
+  --ink: #ece3d1;
+  --ink-2: #b9ac94;
+  --clay: #dc9670;
+  --warn-bg: #3d3210;
+  --warn-border: #c99a2e;
+  --warn-text: #f5dc8f;
+  --dusk: #a2b8ca;
+  --sage: #adc08f;
+  --pastel-did: #463d22;
+  --pastel-did-ink: #f0dd9a;
+  --pastel-money: #313c27;
+  --pastel-money-ink: #c9dcab;
+  --pastel-chores: #2a3542;
+  --pastel-chores-ink: #b9cde2;
+  --pastel-events: #3a3145;
+  --pastel-events-ink: #d6c8e8;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Karla', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 24px;
+}
+
+h2 {
+  font-size: 19px;
+}
+
+.app-shell {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.topbar-title {
+  flex: 1;
+}
+
+/* The demo "Signed in as" picker, top right. */
+.signed-in-as {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: 13px;
+}
+
+.signed-in-as select {
+  width: auto;
+  min-height: 40px;
+}
+
+.wordmark-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.tagline {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.card-subtitle {
+  margin: 2px 0 12px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.entry-row {
+  display: flex;
+  gap: 8px;
+}
+
+.segmented {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%; /* never wider than the card on small screens */
+  flex-wrap: wrap; /* if the buttons still don't fit, they go onto a second line */
+  border-radius: 22px;
+  margin-top: 12px;
+  padding: 4px;
+  background: var(--surface-2);
+}
+
+.segmented button {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(74, 64, 48, 0.12);
+}
+
+.segmented-small {
+  margin-top: 0;
+}
+
+/* Rows of four or five buttons need tighter spacing to fit a phone screen. */
+.segmented-compact button {
+  padding: 0 8px;
+  font-size: 14px;
+}
+
+.segmented-small button {
+  min-height: 36px;
+}
+
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.field {
+  flex: 1;
+  min-width: 160px;
+}
+
+.field-fixed {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.field-label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.form-submit {
+  margin-top: 16px;
+}
+
+input[type='text'],
+input[type='number'],
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'],
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--ink);
+  font: inherit;
+}
+
+input[type='text'][aria-invalid='true'] {
+  border-color: var(--clay);
+}
+
+.primary-button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg-soft);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary-button {
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary-button:hover {
+  background: var(--surface-2);
+}
+
+.rule-form {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.form-actions .secondary-button {
+  margin-top: 0;
+}
+
+.hint {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+input.number-input {
+  width: 80px;
+  flex: 0 0 auto;
+}
+
+.primary-button:hover {
+  opacity: 0.9;
+}
+
+:focus-visible {
+  outline: 2px solid var(--dusk);
+  outline-offset: 2px;
+}
+
+.field-error {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--clay);
+}
+
+.entry-row input[type='text'] {
+  flex: 1;
+  min-width: 0;
+}
+
+.save-error {
+  margin: 0 0 16px;
+}
+
+.view-switch {
+  margin: 0 0 16px;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.filter-row .field-label {
+  margin: 0;
+}
+
+.money-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+/* A thin outline around the In and Out totals; Net has none (see .money-chip-plain). */
+.money-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.money-chip-plain {
+  padding-left: 0;
+  border-color: transparent;
+  font-weight: 700;
+}
+
+/* Net is the headline number, so it is larger than In and Out. */
+.money-chip-plain > span:last-child {
+  font-size: 20px;
+}
+
+.chip-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.history-day {
+  margin-top: 16px;
+}
+
+.history-day-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--border);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.history-day-net {
+  white-space: nowrap;
+}
+
+.amount-in {
+  color: var(--sage);
+}
+
+.amount-out {
+  color: var(--clay);
+}
+
+.balance-label {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.balance-amount {
+  margin: 2px 0 4px;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.balance-today {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  font-weight: 700;
+}
+
+
+
+.timeline-amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.empty-state {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--ink-2);
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline-item {
+  display: flex;
+  flex-wrap: wrap; /* in a narrow window the buttons move under the words, never squeezing them */
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.timeline-item:last-child {
+  border-bottom: none;
+}
+
+.timeline-body {
+  flex: 1 1 9rem; /* the words get at least about 9 letters' room before the buttons wrap */
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-text {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.timeline-time {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.remove-button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.remove-button:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+footer {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* Lets a wide table scroll sideways on a phone instead of breaking the layout. */
+.table-scroll {
+  position: relative; /* keeps screen-reader-only labels inside, so they can't widen the page on a phone */
+  overflow-x: auto;
+}
+
+.loans-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.loans-table th,
+.loans-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.loans-table thead th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.loans-table tbody th {
+  font-weight: 700;
+}
+
+.loans-table td:nth-child(4) {
+  font-weight: 700;
+}
+
+/* Hidden on screen but read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* The tiny "Capitalise the first word" switch: quieter than the form above it. */
+.capitals-switch {
+  min-height: 36px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.checkbox-label input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+
+.chore-status {
+  font-size: 14px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.pay-controls {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.pay-controls select {
+  width: auto;
+}
+
+.chore-debt {
+  flex-wrap: wrap;
+}
+
+.view-only-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.view-only-banner p {
+  margin: 0;
+}
+
+.view-only-banner .secondary-button {
+  margin-top: 0;
+}
+
+/* The one-line balance on Today: looks like a slim card, opens Money when tapped. */
+.balance-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.balance-line strong {
+  font-size: 18px;
+}
+
+.balance-line-arrow {
+  margin-left: auto;
+  color: var(--ink-2);
+}
+
+.history-link {
+  width: 100%;
+  margin: -4px 0 16px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+/* A button that looks like a text link, for small secondary actions. */
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.divider-text {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+input[type='email'],
+input[type='password'] {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--ink);
+  font: inherit;
+}
+
+.switch-mode {
+  margin-top: 16px;
+}
+
+.account-line {
+  margin: 0 0 4px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* ---------- Sign-in page: one narrow centred column ---------- */
+
+.auth-shell {
+  position: relative; /* the doodles are placed inside it */
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 40px 16px 24px;
+}
+
+.auth-shell > main,
+.auth-shell > footer {
+  position: relative; /* above the doodles */
+}
+
+.auth-corner-logo {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 32px;
+  height: 32px;
+}
+
+.auth-column .twin {
+  max-width: none;
+  margin: 0 auto;
+}
+
+/* ---------- Background doodles ---------- */
+
+.doodles {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+.doodle {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+}
+
+.doodle-cookie { top: 12%; left: 8%; transform: rotate(-12deg); }
+.doodle-coin { top: 18%; right: 9%; transform: rotate(10deg); }
+.doodle-house { top: 52%; left: 6%; }
+.doodle-broom { top: 60%; right: 7%; transform: rotate(-8deg); }
+.doodle-sponge { bottom: 10%; left: 12%; transform: rotate(6deg); }
+.doodle-list { bottom: 14%; right: 13%; transform: rotate(-5deg); }
+
+/* Phones: fewer, smaller doodles, so the page stays calm. */
+@media (max-width: 700px) {
+  .doodle { width: 44px; height: 44px; }
+  .doodle-wide { display: none; }
+  .doodle-cookie { top: 6%; left: auto; right: 6%; }
+  .doodle-coin { top: auto; bottom: 4%; right: 8%; }
+  .doodle-sponge { bottom: 4%; left: 6%; }
+}
+
+/* ---------- Twin animation: a slow bob, and a blink every few seconds ---------- */
+
+.twin-animated svg {
+  animation: twin-bob 3.2s ease-in-out infinite;
+}
+
+.twin-animated .twin-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twin-blink 4.5s infinite;
+}
+
+@keyframes twin-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes twin-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twin-animated svg,
+  .twin-animated .twin-eyes {
+    animation: none;
+  }
+}
+
+.auth-column {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.auth-heading {
+  margin-top: 16px;
+  font-size: 26px;
+}
+
+.auth-lead {
+  margin: 6px 0 20px;
+  color: var(--ink-2);
+}
+
+.auth-card {
+  text-align: left;
+}
+
+.auth-card label:first-of-type {
+  margin-top: 0;
+}
+
+.label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.small-link {
+  font-size: 14px;
+}
+
+.auth-submit {
+  margin-top: 16px;
+}
+
+/* Squarer buttons on the sign-in page, to match its cards and fields. */
+.auth-card .primary-button,
+.auth-card .google-button,
+.auth-card .remove-button {
+  border-radius: var(--radius-sm);
+}
+
+/* The separate "New to Hearth?" box under the card. */
+.auth-switch {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface); /* lighter than the page, so it stands out */
+}
+
+.auth-switch .link-button {
+  font-weight: 700;
+}
+
+.google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: #3c4043;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.google-button:hover {
+  background: var(--bg-soft);
+}
+
+.site-footer {
+  margin: 8px 0 0;
+}
+
+.site-footer a {
+  color: var(--ink);
+}
+
+.policy h3 {
+  margin: 20px 0 4px;
+  font-size: 17px;
+}
+
+.policy p,
+.policy li {
+  color: var(--ink);
+}
+
+.time-field input {
+  width: auto;
+  min-width: 140px;
+}
+
+/* A card heading with the twin sitting in the top-right corner. */
+.card-head-with-twin {
+  display: flex;
+  justify-content: space-between;
+  align-items: center; /* heading sits level with the twin's middle, not stuck at the top */
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.card-head-with-twin .card-subtitle {
+  margin-bottom: 0;
+}
+
+.twin {
+  flex: 0 0 auto;
+  max-width: 96px; /* narrow, so the heading beside it keeps its room */
+  margin: 0;
+  text-align: center;
+}
+
+.twin figcaption {
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+/* The detailed forms, opened from "More options" inside the quick-add card. */
+.more-options {
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.quick-tip {
+  margin: 0 0 6px;
+}
+
+.quick-preview-list {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+
+/* ---------- Invites ---------- */
+
+.invite-result {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* The code, big and spaced out, so it's easy to read out loud. */
+.invite-code {
+  margin: 0;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+
+.invite-actions {
+  flex-wrap: wrap;
+}
+
+/* The Email link looks like the other buttons. */
+a.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0;
+  text-decoration: none;
+}
+
+.join-card .secondary-button {
+  margin-top: 8px;
+}
+
+/* The password rules checklist while creating an account. */
+.password-checks {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.password-checks li.met {
+  color: var(--sage);
+}
+
+/* ---------- Calendar (History → Calendar) ---------- */
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.calendar-head h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr)); /* one column per weekday; minmax lets long text shrink */
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 52px;
+  padding: 4px 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.calendar-day.is-today {
+  border: 2px solid var(--clay);
+}
+
+.calendar-day[aria-pressed='true'] {
+  background: var(--surface-2);
+}
+
+.calendar-date {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+
+
+.calendar-day-heading {
+  margin: 16px 0 4px;
+  font-size: 15px;
+}
+
+/* The "Remove? This can't be undone." popup: dims the page, a small card in the middle. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(40, 32, 20, 0.45);
+}
+
+.dialog-box {
+  width: min(360px, 100%);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.dialog-question {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere; /* long entry names wrap instead of stretching the box */
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* The button that deletes: light and outlined in clay, Hearth's warning colour, so the dark
+   Keep button is the one your eye and thumb go to first. */
+.danger-button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--clay);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--clay);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger-button:hover {
+  background: var(--bg-soft);
+}
+
+
+
+
+
+
+.calendar-section {
+  margin: 14px 0 2px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* Planned items are faint: they haven't happened yet. */
+.timeline.is-planned {
+  opacity: 0.7;
+}
+
+/* Calendar pastels: one soft colour per kind. The Show checkboxes use them too, as the key. */
+:root {
+  --pastel-did: #f6ecc2; /* butter yellow: warm, but not the clay of money out */
+  --pastel-did-ink: #6e5a1c;
+  --pastel-money: #dfe7cd;
+  --pastel-money-ink: #4a5e32;
+  --pastel-chores: #dbe3ed;
+  --pastel-chores-ink: #45607a;
+  --pastel-events: #e6ddef; /* lilac: someone else's calendar, read-only */
+  --pastel-events-ink: #5b4a73;
+}
+
+.calendar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.calendar-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: none;
+}
+
+.calendar-filter legend {
+  float: left; /* sits on the same line as its boxes */
+  margin-right: 4px;
+}
+
+.calendar-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.calendar-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.calendar-day {
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 64px;
+}
+
+
+.calendar-mark {
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.kind-did { background: var(--pastel-did); color: var(--pastel-did-ink); }
+.kind-money { background: var(--pastel-money); color: var(--pastel-money-ink); }
+.kind-chores { background: var(--pastel-chores); color: var(--pastel-chores-ink); }
+.kind-events { background: var(--pastel-events); color: var(--pastel-events-ink); } /* Google Calendar */
+
+/* Something coming up: the same colour, but only a dashed outline. */
+.calendar-mark.is-planned-mark {
+  background: transparent;
+  border: 1px dashed currentColor;
+  line-height: 13px;
+}
+
+.calendar-key {
+  margin: 8px 0 0;
+}
+
+/* Day previews ("Made ginger cookies", "−$6.00 spent"): one chip and "+2" on phones,
+   two chips and "+2 more" on wider screens. Long text ends in "…". */
+.calendar-previews {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+
+.calendar-chip {
+  overflow: hidden;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 15px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendar-chip.is-planned-mark {
+  background: transparent;
+  border: 1px dashed currentColor;
+  line-height: 13px;
+}
+
+.calendar-chip:nth-child(n + 2),
+.wide-only {
+  display: none;
+}
+
+.calendar-more {
+  font-size: 10px;
+  color: var(--ink-2);
+}
+
+@media (min-width: 701px) {
+  .calendar-day {
+    min-height: 84px;
+  }
+
+  .calendar-chip {
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 16px;
+  }
+
+  .calendar-chip:nth-child(n + 2) {
+    display: block;
+  }
+
+  .wide-only {
+    display: inline;
+  }
+
+  .narrow-only {
+    display: none;
+  }
+}
+
+/* Calendar views (Day · Week · Month), and the Week view's seven wide rows. */
+.calendar-views {
+  margin-bottom: 8px;
+}
+
+.calendar-today-link {
+  display: block;
+  margin: -4px auto 8px;
+  font-size: 14px;
+}
+
+.calendar-week {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.calendar-day.is-wide {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.calendar-day.is-wide .calendar-date {
+  flex: 0 0 52px;
+  align-self: flex-start;
+}
+
+/* In the Week view every chip shows, side by side, wrapping onto new lines. */
+.calendar-previews.show-all {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.calendar-previews.show-all .calendar-chip {
+  display: block;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 0 6px;
+}
+
+/* "Invites you sent" on the Circle page: code, role, and where it stands. */
+.sent-invites {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.sent-invites h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.sent-invites ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sent-invites li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sent-invite-code {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.invite-status {
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 22px;
+}
+
+.status-waiting { background: var(--surface-2); color: var(--ink-2); }
+.status-accepted { background: var(--pastel-money); color: var(--pastel-money-ink); }
+.status-declined { background: var(--bg-soft); color: var(--clay); border: 1px solid var(--border); }
+.status-expired { color: var(--ink-2); }
+
+/* The age box that opens on a member's row. */
+.age-editor {
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+
+.timeline-item:has(.age-editor) {
+  flex-wrap: wrap;
+}
+
+/* A short reason under a member's row, e.g. why they can't be removed. */
+.member-message {
+  flex-basis: 100%;
+}
+
+.timeline-item:has(.member-message) {
+  flex-wrap: wrap;
+}
+
+/* The Inbox bell in the header: an outlined bell in a soft round button, with a small clay count. */
+.inbox-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.inbox-button:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.inbox-button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg-soft);
+}
+
+.inbox-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 2px solid var(--bg);
+  background: var(--clay);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* Unread messages get a sage mark on the left until the Inbox is opened. */
+.inbox-item.is-unread {
+  box-shadow: inset 3px 0 0 var(--sage);
+  padding-left: 10px;
+}
+
+/* "Clear read messages after" at the bottom of the Inbox: small and quiet. */
+.inbox-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.inbox-setting select {
+  width: auto;
+  min-width: 120px; /* room for the longest choice and the arrow */
+  min-height: 44px; /* the same height as every other box, so the text has room */
+  padding-right: 32px;
+}
+
+/* Profile: the twin avatar at the top right, and the Profile page. */
+.twin-avatar {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.avatar-button {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.avatar-button:hover {
+  transform: scale(1.05);
+}
+
+.avatar-button[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.profile-head h2,
+.profile-head .card-subtitle {
+  margin: 0;
+}
+
+.avatar-picker {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.avatar-picker legend {
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.avatar-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.avatar-option {
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+
+.avatar-option:hover {
+  border-color: var(--border);
+}
+
+.avatar-option[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+
+.member-item {
+  align-items: center;
+  gap: 10px;
+}
+
+/* Account card on Profile: a row of buttons, and one small form at a time below them. */
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.account-form {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* Autofill: past texts that match what's being typed, as small chips under the box. */
+.suggestion-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.suggestion-chip {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 4px 12px;
+  overflow: hidden;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.suggestion-chip:hover,
+.suggestion-chip:focus-visible {
+  border-style: solid;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+/* "Type Jain family to confirm" inside a popup. */
+.dialog-type {
+  margin: 4px 0 14px;
+}
+
+.danger-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* "Ask for money" at the bottom of the Inbox. */
+.ask-money {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.ask-money h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+/* The "you're trying Hearth" strip at the top of the #demo. */
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 10px 16px;
+  background: var(--pastel-did);
+  color: var(--pastel-did-ink);
+  font-size: 14px;
+  text-align: center;
+}
+
+.demo-banner-link {
+  color: inherit;
+  font-weight: 600;
+}
+
+/* Answering a money ask: "Sent by" then Fulfilled / Deny, wrapping on phones. */
+.answer-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.answer-ask select {
+  width: auto;
+  min-height: 36px;
+}
+
+/* "Already on Hearth? Send it to their Inbox" under a new invite. */
+.send-to-inbox {
+  margin-top: 14px;
+}
+
+/* Ask someone: my chores to tick, one per line. */
+.ask-mine {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 8px;
+  padding: 0 0 0 4px;
+  border: 0;
+}
+
+.ask-mine legend {
+  margin-bottom: 4px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* Shared money: who to split with. */
+.split-with {
+  margin: 4px 0 8px;
+  padding: 0 0 0 4px;
+  border: 0;
+}
+
+.split-with legend {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* A chore past its due time, still to do. */
+.chore-overdue {
+  color: var(--clay);
+  font-weight: 600;
+}
+
+/* Fair share: a little bar that fills as a kid's weekly chores get done. */
+.fair-share-bar {
+  flex: 0 0 72px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.fair-share-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--sage);
+}
+
+/* Reminders at the top of the Inbox, set apart from messages. */
+.reminders {
+  margin-bottom: 12px;
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--pastel-did);
+}
+
+/* The Day view's hour-by-hour timeline. */
+.day-timeline {
+  margin: 8px 0 12px;
+  border-top: 1px solid var(--border);
+}
+
+.timeline-hour {
+  display: flex;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.timeline-hour.is-empty {
+  min-height: 26px; /* empty hours stay thin, so the day fits on a phone */
+}
+
+.timeline-hour-label {
+  flex: 0 0 52px;
+  padding-top: 2px;
+  color: var(--ink-2);
+  font-size: 12px;
+  text-align: right;
+}
+
+.timeline-hour-items {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-chip {
+  max-width: 100%;
+  padding: 4px 8px;
+  white-space: normal;
+}
+
+.timeline-chip-time {
+  font-weight: 700;
+}
+
+/* A late chore stands out in clay, on the timeline and in chips. */
+.calendar-chip.is-late {
+  border-color: var(--clay);
+  color: var(--clay);
+}
+
+/* "Add or plan" at the top of the calendar, set apart from it below. */
+.add-to-day {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* "Choose a CSV file": the real file picker hides inside a friendly button. */
+.file-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.file-button input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.bank-rows {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.bank-row {
+  flex: 1;
+  align-items: flex-start;
+}
+
+/* "Record the pay automatically" with how it's paid, side by side. */
+.autopay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.autopay select {
+  width: auto;
+  min-height: 36px;
+}
+
+/* "This week" on Today: seven tappable days with a dot per kind of thing, opening the calendar. */
+.week-strip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.week-strip-head h2 {
+  margin: 0 0 8px;
+}
+
+.week-strip-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.week-strip-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 6px 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.week-strip-day:hover {
+  background: var(--surface-2);
+}
+
+.week-strip-day.is-today {
+  border-color: var(--clay);
+}
+
+.week-strip-weekday {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.week-strip-date {
+  font-weight: 700;
+}
+
+.week-strip-dots {
+  display: flex;
+  gap: 3px;
+  min-height: 7px;
+}
+
+.week-strip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+
+.week-strip-dot.kind-did {
+  background: var(--pastel-did-ink);
+}
+
+.week-strip-dot.kind-money {
+  background: var(--pastel-money-ink);
+}
+
+.add-to-day-heading {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+/* Small text buttons ("Fewer options", "Calendar ›") still get a comfortable tap area. */
+.small-link,
+.week-strip-head .link-button {
+  min-height: 36px;
+  padding: 6px 0;
+}
+
+/* "Loading…" sits in the middle with some room, instead of jammed in the corner. */
+.app-loading {
+  padding: 48px 16px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.add-to-day-when {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.add-to-day-when .field {
+  min-width: 0;
+}
+
+/* "Just looking? Try it without an account ›" right under the sign-in tagline. */
+.demo-link {
+  display: inline-block;
+  margin: 0 0 16px;
+  padding: 8px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.demo-link:hover {
+  border-style: solid;
+}
+
+/* The demo's three "things to try", under the yellow strip. */
+.demo-tips {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 720px;
+  margin: 10px auto 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.demo-tips p {
+  flex: 1;
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .demo-tips {
+    margin: 10px 16px 0;
+  }
+}
+
+/* The guided tour: a card fixed at the bottom, and an outline on the part it's about. */
+.tour-card {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 50;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 8px 30px rgba(40, 32, 20, 0.25);
+}
+
+.tour-card h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.tour-card p {
+  margin: 0 0 10px;
+}
+
+.tour-progress {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tour-highlight {
+  position: relative;
+  z-index: 40;
+  outline: 3px solid var(--clay);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+/* Room at the bottom of the page so the tour card never hides the last thing. */
+.app-shell.has-tour {
+  padding-bottom: 220px;
+}
+
+/* The round buttons at the top (?, light/dark, Inbox) share one look. */
+.topbar .inbox-button {
+  font-weight: 700;
+}
+
+/* On phones: the round buttons stay on the top line; the circle (or demo person) picker gets its own row. */
+@media (max-width: 520px) {
+  .topbar .signed-in-as {
+    flex-direction: row;
+    flex-basis: 100%;
+    align-items: center;
+    gap: 8px;
+    order: 10;
+  }
+
+  .topbar .signed-in-as select {
+    flex: 1;
+  }
+
+  .topbar .inbox-button,
+  .topbar .avatar-button svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Buttons that are a word (Simple, Admin) keep their width. */
+  .topbar .admin-button {
+    width: auto;
+  }
+}
+
+/* "Or fill in the details" above the second way to add on Today. */
+.more-options-label {
+  margin: 4px 0 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Back and Next on the tour card are exactly the same size. */
+.tour-card .tour-steps button {
+  width: 84px;
+  height: 48px;
+  min-height: 0;
+  margin: 0; /* side by side on one line */
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.calendar-import {
+  margin: -6px 0 12px;
+}
+
+.bank-select {
+  display: flex;
+  gap: 16px;
+  margin: 6px 0;
+}
+
+/* Google Calendar connected: a clear Refresh button, then the status line beside it (below it on phones). */
+.google-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.google-row .hint {
+  margin: 0;
+}
+
+/* Admin page: four numbers in a row (two on phones). */
+.admin-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.admin-total {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.admin-total-value {
+  font-size: 24px;
+  font-weight: 600;
+}
+.admin-total-label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+/* The Admin button in the header: a word, so it's wider than the round icon buttons. */
+.admin-button {
+  width: auto;
+  flex-shrink: 0; /* never squeeze the word; the row wraps instead */
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+/* ---------- Accessibility ---------- */
+
+/* "Skip to main content": hidden until a keyboard user Tabs to it, then it shows at the top. */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+/* Anyone whose device asks for less motion: no animations, glides or fades anywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* An on/off switch (Simple view). */
+.simple-setting {
+  margin-top: 14px;
+}
+.switch-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px; /* big enough to tap */
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.switch-track {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  border: 2px solid var(--ink-2);
+  background: var(--surface-2);
+}
+.switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink-2);
+}
+.switch-button[aria-checked='true'] .switch-track {
+  border-color: var(--sage);
+  background: var(--sage);
+}
+.switch-button[aria-checked='true'] .switch-thumb {
+  left: 21px;
+  background: var(--surface);
+}
+
+/* Simple view: only content and controls. Colours that mean something (money in/out, chore kinds,
+   unread) stay; pictures, motion, decorative shadows and the tagline go. */
+[data-simple='on'] .twin,
+[data-simple='on'] .tagline {
+  display: none;
+}
+[data-simple='on'] *,
+[data-simple='on'] *::before,
+[data-simple='on'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+[data-simple='on'] .segmented button[aria-pressed='true'],
+[data-simple='on'] .tour-card {
+  box-shadow: none;
+}
+[data-simple='on'] .segmented button[aria-pressed='true'] {
+  outline: 2px solid var(--ink-2); /* still clear which one is chosen, without the shadow */
+}
+
+/* Simple view's button shows when it's on: filled, like a pressed key. */
+.simple-toggle[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+/* The header's buttons, side by side; on a narrow phone the group moves under the logo as one row. */
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Keys on the accessibility page, drawn like little keycaps. */
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9em;
+  text-align: center;
+}
+
+/* "← Back to Hearth" on the Accessibility and Privacy pages: a soft pill, at the top and the bottom. */
+.back-to-hearth {
+  margin: 0 0 14px;
+}
+.back-to-hearth a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.back-to-hearth a:hover {
+  background: var(--surface);
+}
+
+/* The accessibility guide: an intro, the key table, then three small cards side by side (stacked on phones). */
+.guide .card {
+  margin-bottom: 14px;
+}
+.guide-intro h2 {
+  margin-bottom: 4px;
+}
+.guide-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+.guide-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--pastel-did);
+  color: var(--pastel-did-ink);
+}
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.guide-grid .card {
+  margin-bottom: 0;
+}
+.guide-grid p {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.55;
+}
+.key-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.key-table th,
+.key-table td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.key-table th {
+  width: 1%; /* only as wide as its keys; the words get the rest */
+  padding-right: 14px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.key-table tr:last-child th,
+.key-table tr:last-child td {
+  border-bottom: 0;
+}
+.guide-note {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.guide-help {
+  margin: 18px 0 10px;
+  text-align: center;
+}
+
+/* Simple view: decorative icons go too. */
+[data-simple='on'] .decoration {
+  display: none;
+}
+
+/* Linked bank, at the top of Import from your bank. */
+.bank-link h3 {
+  margin: 12px 0 4px;
+  font-size: 16px;
+}
+.bank-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+.bank-link-actions .primary-button {
+  margin-top: 0;
+}
+
+/* The list of linked banks, each with its own Unlink. */
+.bank-list {
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.bank-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.bank-link-actions .secondary-button {
+  margin-top: 0;
+}
+
+/* ---------- Documents ---------- */
+.docs-step p {
+  margin: 8px 0;
+  color: var(--ink);
+}
+.docs-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 12px 0 4px;
+}
+.docs-kind {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--pastel-did);
+  color: var(--pastel-did-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.docs-kind.kind-folder {
+  background: var(--pastel-chores);
+  color: var(--pastel-chores-ink);
+  font-size: 18px;
+}
+.link-as-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.docs-preview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.docs-preview-head h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.docs-frame {
+  width: 100%;
+  height: min(70vh, 640px);
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+/* The safety checklist: a progress bar, then steps that open to show how. */
+.safety-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 6px;
+  font-weight: 600;
+}
+.safety-progress progress {
+  flex: 1;
+  height: 12px;
+  accent-color: var(--sage);
+}
+.safety-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.safety-steps > li {
+  border-bottom: 1px solid var(--border);
+}
+.safety-steps summary {
+  list-style: none; /* our own arrow instead of the browser's */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.safety-steps > li.is-done .safety-title {
+  color: var(--ink-2);
+}
+.safety-tick {
+  flex-shrink: 0;
+  color: var(--sage);
+  font-size: 14px;
+}
+.safety-how {
+  margin: 6px 0 10px;
+  padding-left: 20px;
+  line-height: 1.55;
+}
+.safety-steps details[open] {
+  padding-bottom: 12px;
+}
+
+/* The naming helper's result, and folder ideas as soft chips. */
+.name-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.name-result code {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.folder-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.folder-ideas li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--pastel-chores);
+  color: var(--pastel-chores-ink);
+  font-size: 14px;
+}
+
+/* ▸ closed, ▾ open: shows each safety step can be opened. */
+.safety-steps summary::-webkit-details-marker {
+  display: none;
+}
+.safety-steps summary::before {
+  content: '▸';
+  flex-shrink: 0;
+  width: 1em;
+  color: var(--ink-2);
+}
+.safety-steps details[open] > summary::before {
+  content: '▾';
+}
+.safety-title {
+  flex: 1;
+}
+
+/* Smart folder hints under the file list: loose files and where they belong. */
+.smart-folders {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.smart-folders h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.smart-folders h3 + .hint {
+  margin-top: 0;
+}
+.smart-folders .folder-ideas + h3,
+.tidy-list + h3 {
+  margin-top: 14px;
+}
+.tidy-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tidy-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+.tidy-list li:first-child {
+  border-top: none;
+}
+.tidy-name {
+  overflow-wrap: anywhere;
+}
+.tidy-arrow {
+  color: var(--ink-2);
+}
+
+/* My chores: tick a chore off; done ones go quiet and crossed out. */
+.my-chore-tick {
+  flex: 1 1 9rem; /* like .timeline-body: room for the words before the buttons wrap */
+  min-width: 0;
+  margin: 0;
+  align-items: flex-start;
+}
+.my-chore-tick input {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.my-chores .is-done .timeline-text {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+
+/* Profile → Settings: the notification settings, grouped. */
+.notification-settings {
+  margin: 12px 0;
+  padding: 0;
+  border: 0;
+}
+
+.notification-settings legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.notification-settings input[type='range'] {
+  width: 100%;
+  accent-color: var(--clay);
+}
+
+/* Chime, volume and Play on one line: bottoms lined up, all 44px tall, so they read as one row. */
+.alert-sound-row {
+  align-items: flex-end;
+  margin: 12px 0 16px;
+}
+
+.alert-sound-row .field label {
+  margin: 0 0 6px; /* the same gap above every box in the row */
+}
+
+.alert-sound-row input[type='range'] {
+  display: block;
+  height: 44px; /* as tall as the Chime box, so the slider sits at its middle */
+  margin: 0;
+}
+
+.alert-sound-row .secondary-button {
+  min-height: 44px;
+}
+
+/* The Pay window: one row per app, its link and a Copy link button. */
+.pay-apps {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pay-apps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The app's button takes the room left; a long name is cut with "…" rather than pushing Copy link down. */
+.pay-apps a {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pay-apps .remove-button {
+  flex: 0 0 auto;
+}
+
+/* Wider than other windows, so the whole name shows and can be checked before paying. */
+.dialog-box.pay-chooser {
+  width: min(460px, calc(100vw - 32px));
+  max-width: none;
+}
+
+/* "Meant $12?": the one-tap switch to the other reading of a line, beside what Hearth understood. */
+.reading-switch {
+  margin-left: 0.5rem;
+}
+
+/* The light/dark button shows its word beside the icon. */
+.theme-toggle {
+  gap: 6px;
+}
+
+/* ---------- Pages bar at the bottom on phones ---------- */
+/* On a phone the pages move from the top to a bar along the bottom, where a thumb reaches them,
+   and the top of the screen is left for what's on the page. Wider screens keep them at the top. */
+.page-name-short {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .view-switch.segmented {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40; /* under pop-up windows (50), over the page */
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr); /* six equal columns that may shrink below their word's width */
+    grid-auto-flow: column; /* one row, every page the same width */
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--surface);
+    box-shadow: 0 -2px 12px rgba(40, 32, 20, 0.08);
+  }
+
+  .view-switch.segmented button {
+    min-height: 48px; /* easy to hit with a thumb */
+    padding: 0 2px;
+    font-size: clamp(11px, 3.5vw, 13px); /* 13px on phones, a little smaller in a very narrow window */
+  }
+
+  .view-switch.segmented button[aria-pressed='true'] {
+    background: var(--surface-2);
+  }
+
+  .page-name-long {
+    display: none;
+  }
+
+  .page-name-short {
+    display: inline;
+  }
+
+  /* Room under the page so the bar never covers the last thing, and the tour card sits above it. */
+  .app-shell {
+    padding-bottom: 96px;
+  }
+
+  .app-shell.has-tour {
+    padding-bottom: 290px;
+  }
+
+  .tour-card {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* "More options" on its own line, apart from the Capitalise switch. */
+.more-options-toggle {
+  display: block;
+  margin: 8px 0;
+}

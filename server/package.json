@@ -1,0 +1,9 @@
+{
+  "name": "hearth-api",
+  "private": true,
+  "type": "module",
+  "description": "Hearth's small server on Vercel: keeps Google Calendar connected without putting secrets in the browser.",
+  "dependencies": {
+    "jose": "6.2.18"
+  }
+}

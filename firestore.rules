@@ -1,0 +1,545 @@
+rules_version = '2';
+
+// Who may read and write what in Hearth's database.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // The admin: an account whose ID is in the admins list, and only with a verified email (Google
+    // sign-ins have one). Nobody can make themselves admin: the app can't write to that list, only the
+    // Firebase console can. No email is written here, so this file can be public.
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('email_verified', false) == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function memberPath(circleId, uid) {
+      return /databases/$(database)/documents/circles/$(circleId)/members/$(uid);
+    }
+
+    // Am I in this circle?
+    function isMember(circleId) {
+      return signedIn() && exists(memberPath(circleId, request.auth.uid));
+    }
+
+    // In this circle, and not a kid: not the Kid role, and not under 18 by birth year
+    // (age = this year minus birth year, the same way Hearth works it out).
+    function isGrownUpMember(circleId) {
+      let me = get(memberPath(circleId, request.auth.uid)).data;
+      return isMember(circleId) && me.role != 'kid'
+        && (me.get('birthYear', null) == null || request.time.year() - me.birthYear >= 18);
+    }
+
+    // A name for the Other role ("Aunt"): not set, or a short piece of text.
+    function validRoleName(value) {
+      return value == null || (value is string && value.size() <= 20);
+    }
+
+    // A name of 1 to 40 characters, and an avatar that is either not set or just a colour and an extra.
+    function validNameAndAvatar(data) {
+      let avatar = data.get('avatar', null);
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 40
+        && (avatar == null || (avatar is map && avatar.keys().hasOnly(['color', 'extra'])
+            && avatar.color is string && avatar.color.size() <= 10
+            && avatar.extra is string && avatar.extra.size() <= 10));
+    }
+
+    // On a Kid invite, the person joins as a Kid with exactly the age the inviter set.
+    function kidInviteKept(member, invite) {
+      return invite.suggestedRole != 'kid'
+        || (member.role == 'kid' && member.get('birthYear', null) == invite.get('suggestedBirthYear', null));
+    }
+
+    // A birth year is either not set, or a whole number within the last 120 years.
+    function validBirthYear(value) {
+      return value == null
+        || (value is int && value <= request.time.year() && value >= request.time.year() - 120);
+    }
+
+    // Whoever made the circle can always invite; others only if they haven't turned that off.
+    function mayInvite(circleId) {
+      let circle = get(/databases/$(database)/documents/circles/$(circleId)).data;
+      return circle.createdBy == request.auth.uid || circle.get('othersCanInvite', true) == true;
+    }
+
+    // Whoever made a circle removed it: it stays readable as history, but nothing new is written.
+    function circleEnded(circleId) {
+      return get(/databases/$(database)/documents/circles/$(circleId)).data.get('endedAt', null) != null;
+    }
+
+    // Signed in again in the last 5 minutes (from the emailed link), before removing or leaving a circle.
+    function recentlySignedIn() {
+      return request.auth.token.auth_time > request.time.toMillis() / 1000 - 300;
+    }
+
+    // A new chore's basic shape: a title, a pay amount, and nobody doing it yet.
+    function validNewChore(chore) {
+      return chore.title is string && chore.title.size() > 0 && chore.title.size() <= 200
+        && chore.incentiveCents is int && chore.incentiveCents >= 0 && chore.incentiveCents <= 100000000
+        && chore.needsCheck is bool && chore.claimedBy == null;
+    }
+
+    // Today's copy of a repeating chore says the same as the repeating chore it came from.
+    function repeatMatches(circleId, chore) {
+      let path = /databases/$(database)/documents/circles/$(circleId)/choreRepeats/$(chore.repeatId);
+      return exists(path) && get(path).data.createdBy == chore.createdBy && get(path).data.title == chore.title
+        && get(path).data.incentiveCents == chore.incentiveCents && get(path).data.needsCheck == chore.needsCheck;
+    }
+
+    // What a finished chore becomes: owed if it pays, otherwise done.
+    function finishedStatus(chore) {
+      return chore.incentiveCents > 0 ? 'owed' : 'done';
+    }
+
+    // The one step a chore may take, and who may take it.
+    function choreStepAllowed(circleId, before, after) {
+      let me = request.auth.uid;
+      return
+        // Claim an open chore for yourself.
+        (before.status == 'open' && after.status == 'claimed' && after.claimedBy == me)
+        // Accept or decline a request sent to you.
+        || (before.status == 'requested' && before.requestedTo == me && after.status == 'claimed' && after.claimedBy == me)
+        || (before.status == 'requested' && before.requestedTo == me && after.status == 'declined' && after.claimedBy == before.claimedBy)
+        // Whoever asked does it after all ("I'll do it").
+        || (before.status == 'requested' && before.createdBy == me && after.status == 'claimed' && after.claimedBy == me)
+        // Mark your own chore done: it waits for a check if it needs one, unless you added it yourself
+        // (you'd only be checking yourself).
+        || (before.status == 'claimed' && before.claimedBy == me && after.claimedBy == me
+            && after.status == ((before.needsCheck && before.createdBy != me) ? 'waiting' : finishedStatus(before)))
+        // A grown-up who didn't do it approves it.
+        || (before.status == 'waiting' && isGrownUpMember(circleId) && before.claimedBy != me
+            && after.claimedBy == before.claimedBy && after.status == finishedStatus(before))
+        // Whoever added it records paying for it.
+        || (before.status == 'owed' && before.createdBy == me && after.claimedBy == before.claimedBy && after.status == 'done');
+    }
+
+    // One circle at a time joins (once I'm in it) or leaves (once I'm out, or it was removed)
+    // my protected circle list. An account from before the list existed may start it once.
+    function circleIdsChangeAllowed(uid) {
+      let before = resource.data.get('circleIds', null);
+      let after = request.resource.data.get('circleIds', null);
+      let id = request.resource.data.get('circleIdsChange', '');
+      return after == before
+        || (before == null && after is list)
+        || (after is list && id is string && id != ''
+            && ((after.toSet().difference(before.toSet()).hasOnly([id])
+                  && before.toSet().difference(after.toSet()).size() == 0
+                  && existsAfter(memberPath(id, uid)))
+              || (before.toSet().difference(after.toSet()).hasOnly([id])
+                  && after.toSet().difference(before.toSet()).size() == 0
+                  && (!existsAfter(memberPath(id, uid))
+                      || get(/databases/$(database)/documents/circles/$(id)).data.get('endedAt', null) != null))));
+    }
+
+    // Someone in a circle counts as a kid there: the Kid role, or under 18 by birth year.
+    function isKidRecord(member) {
+      return member.role == 'kid'
+        || (member.get('birthYear', null) != null && request.time.year() - member.birthYear < 18);
+    }
+
+    // Has the kid hidden this part, and does their age (in that circle) allow hiding it?
+    // Under 13 (or no age): nothing, unless a grown-up let them hide their day log (privacyGranted).
+    // 13 to 15: the day log. 16 to 17: spending and loans too.
+    function kidHides(kidAccount, member, part) {
+      let age = member.get('birthYear', null) == null ? 0 : request.time.year() - member.birthYear;
+      return part != 'profile' && kidAccount.get('privacy', {}).get(part, false) == true
+        && ((part == 'dayLog' && (age >= 13 || member.get('privacyGranted', false) == true))
+            || (part != 'dayLog' && age >= 16));
+    }
+
+    // Is the signed-in person in one of this person's circles (the first 4 on their protected list)?
+    function sharesACircleWith(uid) {
+      let ids = get(/databases/$(database)/documents/users/$(uid)).data.get('circleIds', []);
+      return request.auth.uid != uid && (
+        (ids.size() > 0 && exists(memberPath(ids[0], request.auth.uid)) && exists(memberPath(ids[0], uid)))
+        || (ids.size() > 1 && exists(memberPath(ids[1], request.auth.uid)) && exists(memberPath(ids[1], uid)))
+        || (ids.size() > 2 && exists(memberPath(ids[2], request.auth.uid)) && exists(memberPath(ids[2], uid)))
+        || (ids.size() > 3 && exists(memberPath(ids[3], request.auth.uid)) && exists(memberPath(ids[3], uid))));
+    }
+
+    // A grown-up (or anyone) who chose to share this part of their page with their circles.
+    function sharedBy(uid, part) {
+      let page = /databases/$(database)/documents/users/$(uid)/sharing/page;
+      return exists(page) && get(page).data.get(part, false) == true && sharesACircleWith(uid);
+    }
+
+    function seesKidIn(kid, kidAccount, circleId, part) {
+      return isGrownUpMember(circleId) && exists(memberPath(circleId, kid))
+        && isKidRecord(get(memberPath(circleId, kid)).data)
+        && !kidHides(kidAccount, get(memberPath(circleId, kid)).data, part);
+    }
+
+    // Am I a grown-up in one of this kid's circles (the first 4 on their protected list), allowed to
+    // see this part ('profile', 'dayLog', 'spending' or 'loans')?
+    function seesKid(kid, part) {
+      let kidAccount = get(/databases/$(database)/documents/users/$(kid)).data;
+      let ids = kidAccount.get('circleIds', []);
+      return request.auth.uid != kid && (
+        (ids.size() > 0 && seesKidIn(kid, kidAccount, ids[0], part))
+        || (ids.size() > 1 && seesKidIn(kid, kidAccount, ids[1], part))
+        || (ids.size() > 2 && seesKidIn(kid, kidAccount, ids[2], part))
+        || (ids.size() > 3 && seesKidIn(kid, kidAccount, ids[3], part)));
+    }
+
+    function invitePath(code) {
+      return /databases/$(database)/documents/invites/$(code);
+    }
+
+    // A real, unexpired, unused invite to this circle. (Each invite works once.)
+    function validInvite(code, circleId) {
+      return exists(invitePath(code))
+        && get(invitePath(code)).data.circleId == circleId
+        && request.time < get(invitePath(code)).data.expiresAt
+        && get(invitePath(code)).data.get('usedBy', null) == null
+        && !circleEnded(circleId);
+    }
+
+    // Each person's own money and day log, and their list of circles: only them.
+    // Everything under my account (money, day log, Inbox…): mine to read and write.
+    // ({sub} makes sure this covers only what's inside, not my account document itself.)
+    match /users/{uid}/{sub}/{document=**} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // My account document. I can change anything in it, except that a circle joins my protected
+    // circle list (circleIds) only once I'm really in it, and leaves it only once I've left or it
+    // was removed. The privacy rules below trust that list, so a kid can't hide by editing it.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || seesKid(uid, 'profile'));
+      allow create: if signedIn() && request.auth.uid == uid
+        && (request.resource.data.get('circleIds', []).size() == 0
+            || (request.resource.data.circleIds.size() == 1
+                && existsAfter(memberPath(request.resource.data.circleIds[0], uid))));
+      allow update: if signedIn() && request.auth.uid == uid && circleIdsChangeAllowed(uid);
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // A grown-up in one of a kid's circles can see the kid's page: what they didn't hide,
+    // as far as their age lets them hide it.
+    // Anyone can also choose to share parts of their own page with people in their circles.
+    match /users/{uid}/entries/{entryId} {
+      allow read: if signedIn() && (seesKid(uid, resource.data.get('privacyCategory', 'dayLog'))
+        || sharedBy(uid, resource.data.get('privacyCategory', 'dayLog')));
+    }
+    match /users/{uid}/rules/{ruleId} {
+      allow read: if signedIn() && (seesKid(uid, 'spending') || sharedBy(uid, 'spending'));
+    }
+    // What I share (and my balance, if I share it): readable by people in my circles. Only I write it.
+    match /users/{uid}/sharing/page {
+      allow read: if signedIn() && sharesACircleWith(uid);
+    }
+    // My payment app names (Venmo, Cash App, PayPal), for the Pay button: readable by people in my circles.
+    match /users/{uid}/sharing/pay {
+      allow read: if signedIn() && sharesACircleWith(uid);
+    }
+
+    // Other people can drop circle news in my Inbox, and nothing else; only I read, mark or clear it.
+    //   "removed": a grown-up in the circle removed me.  "joined": someone who just joined my circle.
+    //   "ended": whoever made my circle removed it (in the same save that marks it ended).
+    match /users/{uid}/inbox/{itemId} {
+      // Whoever asked someone to do a chore can take the request back out of their Inbox
+      // (only that note, by its set name, and they can't read it: nothing about whether it was seen).
+      allow delete: if signedIn() && resource.data.kind == 'choreRequest'
+        && resource.data.fromUid == request.auth.uid && itemId == 'request_' + resource.data.choreId;
+      allow create: if signedIn() && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['kind', 'circleId', 'circleName', 'fromUid', 'fromName', 'read', 'createdAt', 'amountCents', 'note', 'answer', 'paymentMode', 'choreId'])
+        && request.resource.data.fromUid == request.auth.uid
+        // The name it says it's from is the sender's real name in that circle, so nobody can pose as "Mom".
+        && request.resource.data.fromName == getAfter(memberPath(request.resource.data.circleId, request.auth.uid)).data.name
+        && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 80
+        && request.resource.data.get('paymentMode', 'Other') in ['Card', 'Zelle', 'Venmo', 'Cash', 'Other']
+        // A circle's name is at most 40 characters, and an answer is one of the two Hearth sends.
+        && request.resource.data.get('circleName', '') is string && request.resource.data.get('circleName', '').size() <= 60
+        && request.resource.data.get('answer', 'fulfilled') in ['fulfilled', 'denied']
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && (
+          (request.resource.data.kind == 'removed' && isGrownUpMember(request.resource.data.circleId)
+              && exists(memberPath(request.resource.data.circleId, uid)))
+          || (request.resource.data.kind == 'joined'
+              && exists(memberPath(request.resource.data.circleId, request.auth.uid))
+              && exists(memberPath(request.resource.data.circleId, uid)))
+          // A casual money ask, or the answer to one: both people in the same circle.
+          // Chore pay goes the same way: it adds money in to their own book.
+          || ((request.resource.data.kind == 'moneyAsk' || request.resource.data.kind == 'moneyAnswer'
+                || request.resource.data.kind == 'chorePaid')
+              && request.resource.data.amountCents is int && request.resource.data.amountCents > 0
+              && request.resource.data.amountCents <= 100000000
+              && exists(memberPath(request.resource.data.circleId, request.auth.uid))
+              && exists(memberPath(request.resource.data.circleId, uid)))
+          // A chore someone in my circle added, or a request they sent me: both of us in that circle.
+          || ((request.resource.data.kind == 'choreAdded' || request.resource.data.kind == 'choreRequest')
+              && request.resource.data.choreId is string
+              && exists(memberPath(request.resource.data.circleId, request.auth.uid))
+              && exists(memberPath(request.resource.data.circleId, uid)))
+          // The person who made my circle just handed it to me (in the same save).
+          || (request.resource.data.kind == 'handedOver'
+              && get(/databases/$(database)/documents/circles/$(request.resource.data.circleId)).data.createdBy == request.auth.uid
+              && getAfter(/databases/$(database)/documents/circles/$(request.resource.data.circleId)).data.createdBy == uid)
+          || (request.resource.data.kind == 'ended'
+              && getAfter(/databases/$(database)/documents/circles/$(request.resource.data.circleId)).data.createdBy == request.auth.uid
+              && getAfter(/databases/$(database)/documents/circles/$(request.resource.data.circleId)).data.get('endedAt', null) != null
+              && exists(memberPath(request.resource.data.circleId, uid)))
+        );
+    }
+
+    match /circles/{circleId} {
+      // Only people in a circle can see it.
+      allow read: if isMember(circleId);
+      // Anyone signed in can start a circle, as themselves, with a name of 1 to 40 characters.
+      allow create: if signedIn() && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40;
+      // Whoever made it can turn "others can invite" and the shared money book on or off, and set fair share...
+      allow update: if signedIn() && resource.data.createdBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['othersCanInvite', 'sharedBook', 'choresPerWeek'])
+        && request.resource.data.get('othersCanInvite', true) is bool
+        && request.resource.data.get('sharedBook', false) is bool
+        && (request.resource.data.get('choresPerWeek', null) == null
+            || (request.resource.data.choresPerWeek is int && request.resource.data.choresPerWeek >= 1
+                && request.resource.data.choresPerWeek <= 50));
+      // ...or hand it to another grown-up in it (not a kid, not someone outside the circle)...
+      allow update: if signedIn() && resource.data.createdBy == request.auth.uid
+        && resource.data.get('endedAt', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['createdBy'])
+        && request.resource.data.createdBy != request.auth.uid
+        && exists(memberPath(circleId, request.resource.data.createdBy))
+        && get(memberPath(circleId, request.resource.data.createdBy)).data.role != 'kid'
+        && (get(memberPath(circleId, request.resource.data.createdBy)).data.get('birthYear', null) == null
+            || request.time.year() - get(memberPath(circleId, request.resource.data.createdBy)).data.birthYear >= 18);
+      // ...or remove it, once: it's marked ended (with who did it) and kept as history.
+      allow update: if signedIn() && resource.data.createdBy == request.auth.uid
+        && resource.data.get('endedAt', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['endedAt', 'endedByName'])
+        && request.resource.data.endedAt == request.time
+        && request.resource.data.endedByName is string && request.resource.data.endedByName.size() <= 40
+        // and only after signing in again from the emailed link in the last 5 minutes
+        && recentlySignedIn();
+
+      match /members/{uid} {
+        allow read: if isMember(circleId);
+        // You can only add yourself: either as the person who started the circle (in the same step),
+        // or with a real invite code to this circle.
+        // With a Kid invite you join as a Kid with the age the inviter set. Otherwise your age is your own.
+        // Nobody joins already allowed to hide (privacyGranted): only a grown-up can give that, later.
+        allow create: if signedIn() && request.auth.uid == uid
+          && !request.resource.data.keys().hasAny(['privacyGranted'])
+          && validBirthYear(request.resource.data.get('birthYear', null))
+          && validRoleName(request.resource.data.get('roleName', null))
+          && validNameAndAvatar(request.resource.data) && (
+          getAfter(/databases/$(database)/documents/circles/$(circleId)).data.createdBy == request.auth.uid
+          || (request.resource.data.inviteCode is string
+              && validInvite(request.resource.data.inviteCode, circleId)
+              // ...and marks it used by me in the same save, so the code can't be passed on.
+              && getAfter(invitePath(request.resource.data.inviteCode)).data.usedBy == request.auth.uid
+              && kidInviteKept(request.resource.data, get(invitePath(request.resource.data.inviteCode)).data))
+        );
+        // You can change your own name, never your role, and your own age unless you count as a kid
+        // (the Kid role, or under 18), so nobody under 18 can make themselves "18" to escape the
+        // privacy rules. Nor can you give yourself permission to hide (privacyGranted).
+        allow update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.role == resource.data.role
+          && (!isKidRecord(resource.data)
+              || request.resource.data.get('birthYear', null) == resource.data.get('birthYear', null))
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['privacyGranted'])
+          && validBirthYear(request.resource.data.get('birthYear', null))
+          && validRoleName(request.resource.data.get('roleName', null))
+          && validNameAndAvatar(request.resource.data);
+        // Leaving: a grown-up can remove themselves (kids can't leave).
+        // Removing: a grown-up can remove someone else, but never whoever made the circle.
+        // (Hearth's screens also stop the last grown-up leaving kids alone; the rules can't count people.)
+        // Leaving also needs a fresh sign-in from the emailed link.
+        allow delete: if signedIn() && isGrownUpMember(circleId) && (
+          (request.auth.uid == uid && recentlySignedIn())
+          || (request.auth.uid != uid && uid != get(/databases/$(database)/documents/circles/$(circleId)).data.createdBy)
+        );
+        // Whoever made the circle can fix someone else's role (e.g. a kid who joined as Parent).
+        allow update: if signedIn() && request.auth.uid != uid
+          && get(/databases/$(database)/documents/circles/$(circleId)).data.createdBy == request.auth.uid
+          && !circleEnded(circleId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'roleName'])
+          && request.resource.data.role in ['parent', 'partner', 'kid', 'sibling', 'grandparent', 'friend', 'roommate', 'other']
+          && validRoleName(request.resource.data.get('roleName', null));
+        // A grown-up can let a kid under 13 hide their day log (privacyGranted), or take that back.
+        allow update: if signedIn() && request.auth.uid != uid && isGrownUpMember(circleId) && !circleEnded(circleId)
+          && isKidRecord(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['privacyGranted'])
+          && request.resource.data.privacyGranted is bool;
+        // A grown-up can set or clear a Kid's age, and nothing else of theirs. Nobody sets another grown-up's age.
+        allow update: if signedIn() && request.auth.uid != uid && isGrownUpMember(circleId)
+          && isKidRecord(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['birthYear'])
+          && validBirthYear(request.resource.data.birthYear);
+      }
+
+      // Chores and repeating chores: shared by everyone in the circle.
+      // Chores: everyone in the circle can see them, but each step can only be taken by the
+      // right person, so nobody can approve or pay themselves from the browser's developer tools.
+      //   open → claimed (by whoever claims it) → waiting (if it needs a check) → owed (if it pays) → done
+      //   requested → claimed or declined (only by the person asked)
+      // Once the circle is removed they can still be read, but not changed.
+      match /chores/{choreId} {
+        allow read: if isMember(circleId);
+
+        allow create: if isMember(circleId) && !circleEnded(circleId) && validNewChore(request.resource.data) && (
+          // A grown-up adds an open chore, as themselves.
+          (isGrownUpMember(circleId) && request.resource.data.createdBy == request.auth.uid
+            && request.resource.data.status == 'open' && request.resource.data.get('repeatId', null) == null)
+          // Anyone asks one other person in the circle (no pay, no check).
+          || (request.resource.data.createdBy == request.auth.uid && request.resource.data.status == 'requested'
+            && request.resource.data.requestedTo is string && request.resource.data.requestedTo != request.auth.uid
+            && exists(memberPath(circleId, request.resource.data.requestedTo))
+            && request.resource.data.incentiveCents == 0 && request.resource.data.needsCheck == false)
+          // Today's copy of a repeating chore: any device in the circle may add it, matching its repeating chore.
+          || (request.resource.data.status == 'open' && request.resource.data.repeatId is string
+            && choreId.matches(request.resource.data.repeatId + '_[0-9]{4}-[0-9]{2}-[0-9]{2}')
+            && repeatMatches(circleId, request.resource.data))
+        );
+
+        // Only the status, who's doing it, and when they claimed or finished it change, one allowed step at a time.
+        allow update: if isMember(circleId) && !circleEnded(circleId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'claimedBy', 'claimedAt', 'doneAt'])
+          && choreStepAllowed(circleId, resource.data, request.resource.data);
+
+        // A grown-up can switch "needs a check" on or off while it's still open or being done.
+        allow update: if isGrownUpMember(circleId) && !circleEnded(circleId)
+          && resource.data.status in ['open', 'claimed']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['needsCheck'])
+          && request.resource.data.needsCheck is bool;
+
+        // Whoever added it can delete it while nobody is doing it, or clear a declined request.
+        allow delete: if isMember(circleId) && !circleEnded(circleId) && resource.data.createdBy == request.auth.uid
+          && resource.data.status in ['open', 'requested', 'declined'];
+      }
+
+      // The shared money book (only when turned on): everyone in the circle reads it; you can only
+      // record what you paid yourself, and remove only your own entries. Nothing is ever edited.
+      match /sharedEntries/{entryId} {
+        allow read: if isMember(circleId);
+        allow create: if isMember(circleId) && !circleEnded(circleId)
+          && get(/databases/$(database)/documents/circles/$(circleId)).data.get('sharedBook', false) == true
+          && request.resource.data.id == entryId
+          && request.resource.data.paidBy == request.auth.uid
+          && request.resource.data.amountCents is int && request.resource.data.amountCents > 0
+          && request.resource.data.amountCents <= 100000000
+          && request.resource.data.note is string && request.resource.data.note.size() <= 200
+          && request.resource.data.splitWith is list && request.resource.data.splitWith.size() <= 30
+          && (
+            (request.resource.data.kind == 'expense' && request.resource.data.to == null)
+            || (request.resource.data.kind == 'payback' && request.resource.data.to is string
+                && request.resource.data.to != request.auth.uid
+                && exists(memberPath(circleId, request.resource.data.to)))
+          );
+        allow delete: if isMember(circleId) && !circleEnded(circleId) && resource.data.paidBy == request.auth.uid;
+      }
+
+      // Allowances: a grown-up gives one to someone else in the circle, and only they can stop it.
+      // Each person's Hearth adds its own side to its own book (see allowance.ts); nothing here moves money.
+      match /allowances/{allowanceId} {
+        allow read: if isMember(circleId);
+        allow create: if isGrownUpMember(circleId) && !circleEnded(circleId)
+          && request.resource.data.id == allowanceId
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+          && exists(memberPath(circleId, request.resource.data.to))
+          && request.resource.data.amountCents is int && request.resource.data.amountCents > 0
+          && request.resource.data.amountCents <= 100000000
+          && request.resource.data.every is int && request.resource.data.every >= 1 && request.resource.data.every <= 1000
+          && request.resource.data.unit in ['day', 'week', 'month', 'year']
+          && request.resource.data.paymentMode in ['Card', 'Zelle', 'Venmo', 'Cash', 'Other'];
+        allow delete: if isMember(circleId) && resource.data.from == request.auth.uid;
+      }
+
+      // Repeating chores: grown-ups add them and stop their own. Any device may move
+      // "filled through" forward (never back), as today's copies are added.
+      match /choreRepeats/{repeatId} {
+        allow read: if isMember(circleId);
+        allow create: if isGrownUpMember(circleId) && !circleEnded(circleId)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
+          && request.resource.data.incentiveCents is int && request.resource.data.incentiveCents >= 0
+          && request.resource.data.incentiveCents <= 100000000;
+        allow update: if isMember(circleId) && !circleEnded(circleId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['filledThrough'])
+          && request.resource.data.filledThrough is string
+          && (resource.data.filledThrough == null || request.resource.data.filledThrough >= resource.data.filledThrough);
+        allow delete: if isMember(circleId) && !circleEnded(circleId) && resource.data.createdBy == request.auth.uid;
+      }
+    }
+
+    // An invite sent to an email: it shows up in the Inbox of whoever has that email, but only
+    // once they've proved they own it (verified), so nobody can sign up with someone else's
+    // address to grab their invites. The sender must be a grown-up in the circle who may invite,
+    // sending their own real invite under their real name. The sender never learns if the email has Hearth.
+    match /emailInvites/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['toEmail', 'code', 'circleId', 'circleName', 'fromUid', 'fromName', 'createdAt'])
+        && request.resource.data.fromUid == request.auth.uid
+        && isGrownUpMember(request.resource.data.circleId) && mayInvite(request.resource.data.circleId)
+        && request.resource.data.fromName == get(memberPath(request.resource.data.circleId, request.auth.uid)).data.name
+        && request.resource.data.toEmail is string && request.resource.data.toEmail.size() <= 254
+        && request.resource.data.toEmail == request.resource.data.toEmail.lower()
+        && exists(invitePath(request.resource.data.code))
+        && get(invitePath(request.resource.data.code)).data.createdBy == request.auth.uid
+        && get(invitePath(request.resource.data.code)).data.circleId == request.resource.data.circleId
+        && request.resource.data.createdAt == request.time;
+      // Read or clear: the verified owner of that email, or whoever sent it.
+      allow read, delete: if signedIn() && (
+        resource.data.fromUid == request.auth.uid
+        || (request.auth.token.email_verified == true && resource.data.toEmail == request.auth.token.email.lower())
+      );
+    }
+
+    // Invites: anyone signed in who knows a code can look it up (but not list other people's);
+    // grown-ups in a circle can make one for it; whoever made one can delete it.
+    // Each invite works once: answering it (accept or decline) marks it used, by you, only once.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if isGrownUpMember(request.resource.data.circleId) && !circleEnded(request.resource.data.circleId)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.usedBy == null
+        && validBirthYear(request.resource.data.get('suggestedBirthYear', null))
+        && validRoleName(request.resource.data.get('suggestedRoleName', null))
+        && (request.resource.data.suggestedRole == 'kid'
+            || request.resource.data.get('suggestedBirthYear', null) == null)
+        && mayInvite(request.resource.data.circleId);
+      allow update: if signedIn()
+        && resource.data.get('usedBy', null) == null
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.answer in ['accepted', 'declined']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedByName', 'answer', 'usedAt']);
+      // The person who sent invites can list them, to see which were accepted or declined.
+      allow list: if signedIn() && resource.data.createdBy == request.auth.uid;
+      allow delete: if signedIn() && resource.data.createdBy == request.auth.uid;
+    }
+
+    // Who the admin is. You may ask only about yourself, so nobody can find out who else is one.
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // The user list for the admin page. Each person writes only their own line, with their real
+    // sign-in email and the server's clock; nobody can add other fields (like "admin"). Only the
+    // admin can read the list. Nobody deletes lines from the app.
+    match /directory/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'circleCount', 'lastSeenAt', 'joinedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.email == request.auth.token.get('email', null)
+        && request.resource.data.circleCount is int
+        && request.resource.data.circleCount >= 0 && request.resource.data.circleCount <= 100
+        && request.resource.data.lastSeenAt == request.time
+        && (resource == null
+            ? request.resource.data.joinedAt == request.time
+            : request.resource.data.joinedAt == resource.data.joinedAt);
+    }
+
+    // Anything not matched above is closed to everyone.
+  }
+}

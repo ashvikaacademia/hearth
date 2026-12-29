@@ -1,0 +1,37 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+node_modules/
+dist/
+.env
+xcuserdata/
+DerivedData/
+__pycache__/
+.venv/
+*.local
+*.log
+.firebase/
+firebase-debug.log
+
+# Vercel's link to the server project (made by `vercel link`)
+.vercel
+
+# Browser test output (npm run test:browsers)
+test-results/
+playwright-report/
+
+# Secrets: every .env file except the example, which only names the values needed
+.env*
+!.env.example
+
+# Claude Code session logs, kept private unless cleaned first
+ai-logs/
+
+# Notes for Claude about how I like to work: kept on my laptop
+CLAUDE.md
