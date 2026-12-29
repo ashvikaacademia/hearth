@@ -201,6 +201,8 @@ Newest last. Each line: what to do, then what you should see.
   **Meant $12.00?** → tap it → Add → Lunch is −$12 today, and Uber is on yesterday in This week. Chores →
   any request or chore to approve is at the top → type `vacuum $3 saturday, trash every day` in **Add to the
   circle's chore list** → Add → both are in Open. Tap **Help** → the tour says "1 of 11".
+- [ ] **The new link** (Dec 29; after the deploy). Open hearth-log.web.app → sign in with Google → your days are
+  there → Documents lists your Drive folder and Calendar loads. The old hearth-ashvika.web.app still opens too.
 - [ ] **Keep as one chore** (Dec 10). Chores → type `dishes, trash` → **Keep as one chore** appears,
   unticked → Add → two chores. Then type `clean room, make bed, vacuum $5` → tick **Keep as one chore** →
   the preview shows one chore paying $5 → Add → one chore, "Clean room, make bed, vacuum".

@@ -142,6 +142,9 @@ contrast.
   line; Money no longer widens the page on a small phone (awaiting Ashvika's check).
 - 2026-12-27: **No email in the code**: Ashvika asked to hide it, even on the live site. The admin is now an
   account ID in a private `admins` list that only the Firebase console can change (awaiting Ashvika's check).
+- 2026-12-29: **A new link, hearth-log.web.app**: Ashvika wants people to use Hearth, so a link without their
+  name (`hearth` and `hearthlog` were taken). The old link shows the same app, so sent invites still work
+  (awaiting the deploy and Ashvika's check).
 
 ## Next
 
